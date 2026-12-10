@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet"></noscript>
-<meta name="description" content="51개 체스 오프닝, 389개 라인을 수마다 해설과 엔진 평가로 배우는 한국어 오프닝 학습 앱. 따라 두기·분기 연습·실수 응징·간격 반복 복습을 지원해요.">
+<meta name="description" content="51개 체스 오프닝, 405개 라인을 수마다 해설과 엔진 평가로 배우는 한국어 오프닝 학습 앱. 따라 두기·분기 연습·실수 응징·간격 반복 복습을 지원해요.">
 <style>
 /* 레이아웃: 왼쪽 목록(모바일은 서랍) · 본문 = 개요(접힘) → 라인 탭(종류별) → 도구막대 → 보드|패널 */
 :root{
@@ -177,6 +177,17 @@ input[type=checkbox]{width:18px;height:18px}
 .verdict.g{background:var(--good-soft);color:var(--good)} .verdict.b{background:var(--bad-soft);color:var(--bad)} .verdict.n{background:var(--neu-soft);color:var(--muted)} .verdict.w{background:var(--warn-soft);color:var(--warn)}
 .now p{margin:8px 0 0;max-width:62ch}
 .now p.empty{color:var(--muted);font-size:14px}
+#now .goals{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px}
+#now .goal{display:grid;grid-template-columns:72px 1fr;gap:10px;align-items:start;padding:10px 12px;border-radius:10px;background:var(--neu-soft)}
+#now .goal.mine{background:var(--accent-soft)}
+#now .goal .gs{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:13.5px;white-space:nowrap}
+#now .goal .gs span{display:flex;align-items:center;gap:6px}
+#now .goal .gs i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink);display:inline-block}
+#now .goal.w .gs i{background:#fff} #now .goal.b .gs i{background:#1d232a}
+#now .goal .gs em{font-style:normal;font-size:11px;font-weight:600;color:var(--accent);background:var(--surface);border-radius:999px;padding:1px 7px;align-self:flex-start}
+#now .goal p{margin:0;font-size:14px;line-height:1.55;word-break:keep-all;max-width:none}
+#now .hint2{font-size:13px;color:var(--muted);margin:0 0 6px}
+@media (max-width:700px){#now .goal{grid-template-columns:1fr;gap:6px} #now .goal .gs{flex-direction:row;align-items:center;gap:8px}}
 .eng{margin-top:10px;font-size:13px;color:var(--muted);font-family:var(--font-mono)}
 .eng b{color:var(--ink);font-weight:500}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
@@ -815,11 +826,12 @@ function draw(){if(mode!=="view")return;const Ln=L();const s=st>0?Ln.steps[st-1]
   renderBoard(s?s.F:START_FEN,s?s.a:[],s?s.h:[],s&&s.t==="b");
   $("cnt").textContent=st+" / "+Ln.steps.length;
   $("lichess").href="https://lichess.org/analysis/standard/"+(s?s.F:START_FEN).replace(/ /g,"_");
-  if(!s)setNow("","시작 위치",'<p>'+(TOUCH?"아래 ▶ 버튼으로":"▶ 또는 → 키로")+' 수순을 넘겨 보세요. 파란 화살표가 다음 수예요. 회색 수는 앞 라인과 같은 공통 수순이에요.</p>');
+  const atStart=!s||st===Ln.start;
+  if(atStart)setNow("","이 라인의 목표",goalsHTML(DATA[oi],Ln)+'<p class="hint2">'+(s?esc(s.l)+"까지는 앞 라인과 같은 공통 수순이에요. ":"")+(TOUCH?"아래 ▶ 버튼으로":"▶ 또는 → 키로")+' 수순을 넘겨 보세요. 파란 화살표가 다음 수예요.'+(s?" 앞의 수로 돌아가면 각 수의 설명을 볼 수 있어요.":" 회색 수는 앞 라인과 같은 공통 수순이에요.")+'</p>');
   else setNow(s.t,esc(s.l)+'<span class="verdict '+s.t+'">'+VERD[s.t]+"</span>",s.n?"<p>"+esc(s.n)+"</p>":'<p class="empty">자연스러운 진행이에요.</p>');
   if(ev.e!=null){const fenNow=s?s.F:START_FEN;const [lab,cls]=s&&s.x!=null?classify(s.x):["",""];
     $("now").insertAdjacentHTML("beforeend",'<div class="eng">'+(s&&s.x!=null?'<span class="verdict '+cls+'">엔진: '+lab+"</span> ":"")+"Stockfish 19 (깊이 "+(s&&s.dp||17)+"): "+(s?"이 수 뒤 형세 ":"")+"<b>"+fmtW(ev.e)+"</b>"+(s&&s.x!=null&&s.x>20?" · 최선 대비 "+(s.x/100).toFixed(1)+"폰 손해":"")+(ev.b&&!nx?" · 이후 엔진 추천 <b>"+esc(sanOf(fenNow,ev.b))+"</b>":"")+"</div>");
-    if(s&&s.w)$("now").insertAdjacentHTML("beforeend",'<details class="diff"'+(s.x>30||s.t==="b"?" open":"")+'><summary>엔진은 <b>'+esc(s.bs)+"</b>"+(s.x!=null&&s.x>10?"":"도")+" 꼽았어요 — 왜 이 라인과 다를까?</summary><p>"+esc(s.w)+'</p><div class="eng">엔진 예상 수순: '+esc(s.bpv||"")+"</div></details>");
+    if(s&&s.w&&!atStart)$("now").insertAdjacentHTML("beforeend",'<details class="diff"'+(s.x>30||s.t==="b"?" open":"")+'><summary>엔진은 <b>'+esc(s.bs)+"</b>"+(s.x!=null&&s.x>10?"":"도")+" 꼽았어요 — 왜 이 라인과 다를까?</summary><p>"+esc(s.w)+'</p><div class="eng">엔진 예상 수순: '+esc(s.bpv||"")+"</div></details>");
     setEval(ev.e)}
   const cur=$("moves").querySelector(".m.cur");if(cur)cur.classList.remove("cur");
   const mb=$("moves").querySelector('.m[data-i="'+st+'"]');if(mb){mb.classList.add("cur");const box=$("moves"),bt=mb.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop,bb=bt+mb.offsetHeight;if(bt<box.scrollTop)box.scrollTop=bt;else if(bb>box.scrollTop+box.clientHeight)box.scrollTop=bb-box.clientHeight}
@@ -1144,6 +1156,7 @@ function startFreeMoves(p){const c=new Chess();const ks=[posKey(c.fen())];let la
     arrowsX=[{from:r.best.slice(0,2),to:r.best.slice(2,4),c:CSS("--arrow-eng")}];drawArrows()})}
 $("f-flip").onclick=()=>{flipped=!flipped;redrawPlay()};$("f-best").onclick=engineBest;
 
+function goalsHTML(o,Ln){if(!Ln.gw)return"";const row=(c,lab,t)=>{const mine=o.side===lab;return'<div class="goal '+c+(mine?" mine":"")+'"><div class="gs"><span><i></i>'+lab+"</span>"+(mine?"<em>내 쪽</em>":"")+"</div><p>"+esc(t)+"</p></div>"};return'<div class="goals">'+row("w","백",Ln.gw)+row("b","흑",Ln.gb)+"</div>"}
 function setNow(cls,title,body){const n=$("now");n.className="now"+(cls?" "+cls:"");n.innerHTML='<div class="mv">'+title+"</div>"+body}
 
 /* ───── 무작위·복습 ───── */
